@@ -837,6 +837,7 @@ export function SidePanel({
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      className="titlebar-no-drag"
                       onClick={() => {
                         if (compactChrome) usePanelTabStore.getState().selectTab(sessionId, null);
                         else void createTab();

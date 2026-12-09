@@ -66,6 +66,20 @@ export function setWorkspaceDefaultModel(scope: WorkspaceModelScope | null, mode
   } catch { return false; }
 }
 
+export function saveNewChatDefaultModel(input: {
+  scope: WorkspaceModelScope | null;
+  current: { model: ModelRef | null; variant: string | null };
+  model: ModelRef;
+  behavior?: string | null;
+  saveAppDefault: (model: ModelRef, variant: string | null) => void;
+}): boolean {
+  const same = input.current.model?.providerID === input.model.providerID && input.current.model.modelID === input.model.modelID;
+  const variant = input.behavior !== undefined ? input.behavior : same ? input.current.variant : null;
+  if (input.scope) return setWorkspaceDefaultModel(input.scope, input.model, variant);
+  input.saveAppDefault(input.model, variant);
+  return true;
+}
+
 function subscribeWorkspaceDefault(listener: () => void) {
   window.addEventListener(workspaceDefaultModelChangedEvent, listener);
   window.addEventListener("storage", listener);

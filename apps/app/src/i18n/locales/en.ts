@@ -2039,6 +2039,7 @@ export default {
   "settings.loading": "Loading",
   "settings.deeplink_hint": "Accepts openwork:// or openwork-dev:// links.",
   "settings.default_label": "Default",
+  "settings.default_model": "Default model",
   "settings.desktop_notifications.all": "All",
   "settings.desktop_notifications.important": "Important",
   "settings.desktop_notifications.mode": "Notify me",

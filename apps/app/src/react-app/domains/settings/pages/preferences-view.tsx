@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -33,6 +34,8 @@ import { DesktopIntegrationSection } from "../desktop-integration-section";
 
 export type PreferencesViewProps = {
   busy: boolean;
+  defaultModel: { label: string; effort: string | null };
+  onChangeDefaultModel: () => void;
   showThinking: boolean;
   onToggleShowThinking: () => void;
   autoCompactContext: boolean;
@@ -83,6 +86,18 @@ export function PreferencesView(props: PreferencesViewProps) {
           <LayoutSectionTitle>{t("settings.model_title")}</LayoutSectionTitle>
           <LayoutSectionDescription>{t("settings.model_section_desc")}</LayoutSectionDescription>
         </LayoutSectionHeader>
+
+        <LayoutSectionItem>
+          <LayoutSectionItemHeader>
+            <LayoutSectionItemTitle>{t("settings.default_model")}</LayoutSectionItemTitle>
+            <LayoutSectionItemHeaderActions>
+              <Button variant="outline" size="sm" className="max-w-72" disabled={props.busy} onClick={props.onChangeDefaultModel}>
+                <span className="truncate">{props.defaultModel.label}</span>
+                {props.defaultModel.effort ? <span className="shrink-0 text-muted-foreground">{props.defaultModel.effort}</span> : null}
+              </Button>
+            </LayoutSectionItemHeaderActions>
+          </LayoutSectionItemHeader>
+        </LayoutSectionItem>
 
         <LayoutSectionItem>
           <LayoutSectionItemHeader>

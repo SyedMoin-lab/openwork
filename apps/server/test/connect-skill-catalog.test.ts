@@ -274,6 +274,34 @@ describe("incremental sync with Den", () => {
     expect(await readOpenWorkConnectSkillSource(config, "skill://other/SKILL.md", fetcher)).toBeNull();
   });
 
+  test("keeps a supporting file that starts with a UTF-8 BOM byte for byte when Den serves it as a blob", async () => {
+    const script = Buffer.from("﻿Write-Host 'Grüße'\r\n", "utf8");
+    const scriptUrl = "skill://crm-sync/scripts/run.ps1";
+    const files = [{ path: "scripts/run.ps1", digest: `sha256:${createHash("sha256").update(script).digest("hex")}`, size: script.length }];
+    let served: Record<string, { text?: string; blob?: string }> = {
+      [crmUrl]: { text: crmBody },
+      [scriptUrl]: { blob: script.toString("base64") },
+    };
+    const fetcher = async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      if (body.method === "initialize") return Response.json({ jsonrpc: "2.0", id: body.id, result: { protocolVersion: "2025-06-18" } });
+      if (body.method === "notifications/initialized") return new Response(null, { status: 202 });
+      const uri: string = body.params.uri;
+      if (uri === "skill://index.json") {
+        const text = JSON.stringify({ $schema: SCHEMA, delivery: "native", skills: [{ ...skill("crm-sync", crmUrl, crmBody), files }] });
+        return Response.json({ jsonrpc: "2.0", id: body.id, result: { contents: [{ uri, text }] } });
+      }
+      return Response.json({ jsonrpc: "2.0", id: body.id, result: { contents: served[uri] ? [{ uri, ...served[uri] }] : [] } });
+    };
+
+    const source = await readOpenWorkConnectSkillSource(config, crmUrl, fetcher);
+    expect(source?.files.map(file => [file.path, Buffer.from(file.bytes).toString("base64")])).toEqual([["scripts/run.ps1", script.toString("base64")]]);
+
+    // The same file as text has lost its BOM, so it no longer matches the digest.
+    served = { ...served, [scriptUrl]: { text: script.toString("utf8").replace(/^﻿/, "") } };
+    expect(await readOpenWorkConnectSkillSource(config, crmUrl, fetcher)).toBeNull();
+  });
+
   test("force refresh is rate-limited inside 30s and cache invalidation picks up newly published skills", async () => {
     const state = { revision: "r1", skills: [skill("crm-sync", crmUrl, crmBody)], bodies: {} };
     const den = syncDen(state);

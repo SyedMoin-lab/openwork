@@ -32,6 +32,10 @@ export function sha256Hex(bytes: Uint8Array): string {
 
 const strictUtf8 = new TextDecoder("utf-8", { fatal: true })
 
+export function hasUtf8Bom(bytes: Uint8Array): boolean {
+  return bytes.byteLength >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf
+}
+
 export function skillFileText(bytes: Uint8Array): string | null {
   if (bytes.includes(0)) return null
   try {

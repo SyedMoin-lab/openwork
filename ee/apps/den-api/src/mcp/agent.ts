@@ -51,7 +51,7 @@ import { mcpMemberForToken, resolveMcpMember, resolveMcpMemberIdentity } from ".
 import { executeMarketplaceCapability, listAccessibleMarketplaceSkillDescriptors, listAccessibleMarketplaceSkillSources, parseMarketplaceCapabilityName, readMarketplaceSkillFiles, type RemoteSkillDescriptor } from "./marketplace-capabilities.js"
 import { findSkillFile, registerSkillsExtension, resolveSkills, type ResolvedSkill } from "./skills-extension.js"
 import { readSkillFileBytes } from "../skill-file-blobs.js"
-import { skillFileMimeType, skillFileText } from "../skill-files.js"
+import { hasUtf8Bom, skillFileMimeType, skillFileText } from "../skill-files.js"
 import { resolvePublicOrigin } from "../capability-sources/generic-oauth.js"
 import { automationService } from "../automations/service.js"
 import { AGENT_AUTOMATION_INDEX_LIMIT, AGENT_AUTOMATION_INDEX_URI, registerAgentAutomationResources } from "./automation-index.js"
@@ -459,7 +459,7 @@ export function registerAgentSkillResources(input: {
       if (!file) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `No skill file at ${fileRead.uri} is available to you.`)
       const bytes = await readSkillFileBytes(input.organizationId, file)
       if (!bytes) throw new ProtocolError(ProtocolErrorCode.InternalError, `The skill file at ${fileRead.uri} could not be read. Try again.`)
-      const text = skillFileText(bytes)
+      const text = hasUtf8Bom(bytes) ? null : skillFileText(bytes)
       return {
         contents: [text !== null
           ? { uri: file.uri, mimeType: file.mimeType, text }

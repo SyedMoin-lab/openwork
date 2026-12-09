@@ -12,7 +12,7 @@ import {
   type ConfigSkillFileRef,
 } from "@openwork/types/den/config-blobs"
 import { checkSkillFileBlobs, readLegacyInlineSkillFiles, readSkillFileBytesBySha256 } from "../skill-file-blobs.js"
-import { skillFileText, skillFilesFromPayload } from "../skill-files.js"
+import { hasUtf8Bom, skillFileText, skillFilesFromPayload } from "../skill-files.js"
 
 const deflateRawAsync = promisify(deflateRaw)
 
@@ -48,10 +48,6 @@ export class ConfigArchiveError extends Error {
     super(message)
     this.name = "ConfigArchiveError"
   }
-}
-
-function hasUtf8Bom(bytes: Uint8Array): boolean {
-  return bytes.byteLength >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf
 }
 
 function inlineBlobFiles(blob: ConfigBlob, bytesByHash: ReadonlyMap<string, Uint8Array>): ConfigBlob {

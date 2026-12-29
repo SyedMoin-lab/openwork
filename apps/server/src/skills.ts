@@ -1,6 +1,6 @@
-import { readdir, readFile, writeFile, mkdir, rm } from "node:fs/promises";
+import { lstat, readdir, readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import type { Dirent } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import type { SkillItem } from "./types.js";
 import { parseFrontmatter, buildFrontmatter } from "./frontmatter.js";
@@ -142,12 +142,17 @@ async function parseSkillEntry(
   };
 }
 
+/** The engine follows links when it loads skills, so the list has to follow them too. */
+function isFolderOrLink(entry: Dirent): boolean {
+  return entry.isDirectory() || entry.isSymbolicLink();
+}
+
 async function listSkillsInDir(dir: string, scope: "project" | "global"): Promise<SkillItem[]> {
   if (!(await exists(dir))) return [];
   const entries = await readdir(dir, { withFileTypes: true });
   const groups = await Promise.all(
     entries.map(async (entry) => {
-      if (!entry.isDirectory()) return [];
+      if (!isFolderOrLink(entry)) return [];
 
       const skillPath = join(dir, entry.name, "SKILL.md");
       if (await exists(skillPath)) {
@@ -165,7 +170,7 @@ async function listSkillsInDir(dir: string, scope: "project" | "global"): Promis
 
       const subGroups = await Promise.all(
         subEntries.map(async (subEntry) => {
-          if (!subEntry.isDirectory()) return [];
+          if (!isFolderOrLink(subEntry)) return [];
 
           const subSkillPath = join(domainDir, subEntry.name, "SKILL.md");
           if (!(await exists(subSkillPath))) return [];
@@ -287,6 +292,10 @@ export async function deleteSkill(workspaceRoot: string, name: string): Promise<
     throw new ApiError(404, "skill_not_found", `Skill not found: ${trimmed}`);
   }
   const skillDir = dirname(item.path);
+  const group = dirname(skillDir);
+  if (basename(dirname(group)) === "skills" && (await lstat(group)).isSymbolicLink()) {
+    throw new ApiError(409, "skill_in_linked_folder", `Skill ${trimmed} is in the linked folder ${group}. Remove it from the original folder.`);
+  }
   await rm(skillDir, { recursive: true, force: true });
   return { path: skillDir };
 }

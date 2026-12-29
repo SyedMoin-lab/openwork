@@ -26,6 +26,14 @@ test("members add invites the people who are new and skips the ones already here
   assert.deepEqual([answer.invited, answer.alreadyMembers, answer.alreadyInvited, answer.unfinished], [3, 1, 1, 0])
 })
 
+test("members add reads the email column when a quoted cell holds a separator", async () => {
+  const cli = setUp((call) => (call.path === "/v1/invitations" ? { status: 201, body: { invitationId: "invitation_9" } } : undefined))
+  const file = join(cli.configDir, "team.csv")
+  writeFileSync(file, "Name,Email,Note\r\n\"Lovelace, Ada\",ada@acme.test,\"Lead; London\"\r\n\"\"\"Lin\"\", Mei\",\"lin@acme.test\",\r\nKai,kai@acme.test,13\" laptop\r\n,zoe@acme.test,\r\n")
+  assert.equal(await cli.run("members", "add", "--file", file), 0)
+  assert.deepEqual(cli.lastJson().results.map((result: { email: string }) => result.email), ["ada@acme.test", "lin@acme.test", "kai@acme.test", "zoe@acme.test"])
+})
+
 test("members add counts someone who has not accepted yet as invited, though the API lists them among the members", async () => {
   const invited = { id: "member_3", role: "member", effectiveRole: "member", isOwner: false, joinedAt: null, userId: null, inviteId: "invitation_1", user: { id: "member_3", email: "new@acme.test", name: "new" } }
   const cli = setUp((call) => (call.path === "/v1/org" ? { body: { ...ORGANIZATION, members: [...ORGANIZATION.members, invited] } } : undefined))

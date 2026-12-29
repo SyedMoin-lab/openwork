@@ -49,6 +49,8 @@ export async function remove(context: Context): Promise<void> {
 const MOST_PEOPLE_AT_ONCE = 500
 const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/
 const ABOUT_ONE_ADDRESS = new Set([400, 409, 422])
+/** One cell and the separator after it. A separator inside a quoted cell, as in "Lovelace, Ada", belongs to the cell. */
+const CSV_CELL = /( *"(?:[^"]|"")*" *|[^,;\t]*)(?:[,;\t]|$)/g
 
 type AddStatus = "invited" | "already_member" | "already_invited" | "email_not_sent" | "failed" | "not_attempted"
 type AddResult = { email: string; status: AddStatus; message?: string }
@@ -61,7 +63,7 @@ function emailsFromFile(path: string): string[] {
     throw new CliError("file_not_found", `Could not read ${path}.`)
   }
   const rows = contents.replace(/^﻿/, "").split(/\r?\n/)
-    .map((line) => line.split(/[,;\t]/).map((cell) => cell.trim().replace(/^"(.*)"$/, "$1").trim()))
+    .map((line) => Array.from(line.matchAll(CSV_CELL), ([, cell = ""]) => cell.trim().replace(/^"(.*)"$/, "$1").trim()))
     .filter((row) => row.some((cell) => cell !== ""))
   const emailColumn = rows[0]?.findIndex((cell) => /^e-?mail( address)?$/i.test(cell)) ?? -1
   const column = Math.max(emailColumn, 0)
